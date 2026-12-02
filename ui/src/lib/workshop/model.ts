@@ -68,6 +68,8 @@ const orderedSteps = (label: string) =>
           .min(1, "Enter a title for each step.")
           .max(500),
         done: z.boolean(),
+        // A finished task the user moved out of sight (View previous).
+        hidden: z.boolean().optional(),
         // Optional second line shown under the task title.
         details: z.string().trim().max(1000).optional(),
         // Legacy fields from before tasks were always numbered with no priority:
@@ -530,10 +532,13 @@ export const generatedTask = z.strictObject({
  * up when one is completed and a reopened task returns to its place), and the
  * completed ones.
  */
-export function taskGroups<T extends { done: boolean }>(tasks: T[]) {
+export function taskGroups<T extends { done: boolean; hidden?: boolean }>(
+  tasks: T[],
+) {
   return {
-    open: tasks.filter((task) => !task.done),
-    done: tasks.filter((task) => task.done),
+    // Finished tasks stay in place until they are moved to View previous.
+    open: tasks.filter((task) => !(task.done && task.hidden)),
+    done: tasks.filter((task) => task.done && task.hidden),
   };
 }
 
@@ -556,6 +561,7 @@ const operations = z.discriminatedUnion("operation", [
     id,
     taskId: id,
     done: z.boolean(),
+    hidden: z.boolean().optional(),
   }),
   z.strictObject({
     operation: z.literal("addTask"),

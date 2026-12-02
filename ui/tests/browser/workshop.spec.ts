@@ -365,25 +365,27 @@ test("Working on cards: inline task input, AI preview, done tasks and Mark built
     "3",
   );
 
-  // Completing takes two clicks (the first only asks to confirm); finished
-  // tasks move to a collapsed Completed list and there is no banner.
-  for (const name of ["Write the data schema", "Outline the goal"]) {
-    const check = card.getByRole("button", { name: `Complete ${name}` });
-    await check.click();
-    // The circle becomes a green check and a gray X; nothing is timed.
-    await expect(
-      card.getByRole("button", { name: `Cancel complete ${name}` }),
-    ).toBeVisible();
-    await expect(card.getByText(name)).toBeVisible();
-    await card
-      .getByRole("button", { name: `Confirm complete ${name}` })
-      .click();
-  }
-  await expect(card.getByText("Write the data schema")).toHaveCount(0);
-  await card.getByRole("button", { name: /^View completed \(2\)/ }).click();
+  // One click completes a task and it stays in place; a double click moves
+  // it to View previous.
+  await card
+    .getByRole("button", { name: "Complete Write the data schema" })
+    .click();
+  await expect(card.getByText("Write the data schema")).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: "Reopen Write the data schema" }),
+  ).toBeVisible();
+  // Two quick clicks: the layout can shift after the first save, which makes a
+  // single dblclick action unreliable here.
+  const outline = card.getByRole("button", {
+    name: /^(Complete|Reopen) Outline the goal$/,
+  });
+  await outline.click();
+  await outline.click();
+  await expect(card.getByText("Outline the goal")).toHaveCount(0);
+  await card.getByRole("button", { name: /^View previous \(1\)/ }).click();
   await expect(
     card.getByRole("list", { name: /Done tasks/ }).getByRole("listitem"),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(card.getByText("All tasks done")).toHaveCount(0);
 
   // The ⋯ menu has no Open details; it marks the project built.
@@ -527,13 +529,12 @@ test("tasks are always numbered, renumber on completion, and carry no priority f
 
   // Completing task 1 closes the numbering up: Build becomes 1.
   const check = card.getByRole("button", { name: "Complete Design" });
-  await check.click();
-  await card.getByRole("button", { name: "Confirm complete Design" }).click();
+  await check.dblclick();
   await expect(open.getByText(/^\d\.$/)).toHaveText(["1.", "2."]);
   await expect(open.getByText("Build")).toBeVisible();
 
-  // Reopening from Completed puts it back in place.
-  await card.getByRole("button", { name: /^View completed/ }).click();
+  // Reopening from View previous puts it back in place.
+  await card.getByRole("button", { name: /^View previous/ }).click();
   await card.getByRole("button", { name: "Reopen Design" }).click();
   await expect(open.getByText(/^\d\.$/)).toHaveText(["1.", "2.", "3."]);
 });

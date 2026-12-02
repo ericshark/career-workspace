@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -367,8 +367,8 @@ export function itemActions(
       label: "Move to Up next",
       run: () => onPlace(item, "next"),
     });
-  // Only a project that is being worked on can be finished; ideas never.
-  if (item.kind === "project" && (built || placement === "current"))
+  // Any project can be marked built (or reopened); ideas never.
+  if (item.kind === "project")
     actions.push({
       key: "status",
       label: built ? "Reopen project" : "Mark Built",
@@ -662,7 +662,22 @@ export function WorkingOnRow({
   category: string;
 }) {
   const { busy, onEdit, onNotify, onOpenDoc } = actions;
-  const [expanded, setExpanded] = useState(false);
+  // Remember open/closed per card, so the page comes back as it was left.
+  const storageKey = `workshop-tasks-open:${item.id}`;
+  const [expanded, setExpandedState] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(storageKey) === "1") setExpandedState(true);
+    } catch {}
+  }, [storageKey]);
+  const setExpanded = (next: boolean | ((value: boolean) => boolean)) =>
+    setExpandedState((value) => {
+      const result = typeof next === "function" ? next(value) : next;
+      try {
+        localStorage.setItem(storageKey, result ? "1" : "0");
+      } catch {}
+      return result;
+    });
   const panelId = useId();
   const { done, total } = taskProgress(item);
   return (

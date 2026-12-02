@@ -146,6 +146,12 @@ function tryAcquireLock(lockPath: string, staleMs: number): string {
   // Random nonce identifies this owner, so a writer that outlives the stale timeout can't delete the
   // lock of whoever took over.
   const nonce = randomBytes(8).toString("hex");
+  // A career folder that went missing must not come back as an empty one.
+  if (
+    lockPath.startsWith(CAREER_ROOT + path.sep) &&
+    !fs.existsSync(CAREER_ROOT)
+  )
+    throw new Error(`${CAREER_ROOT} is missing`);
   fs.mkdirSync(path.dirname(lockPath), { recursive: true });
   for (let attempt = 0; attempt < 3; attempt++) {
     try {

@@ -661,10 +661,12 @@ function listHandlers(
       ),
     ]);
   return {
-    onToggle: (task, done) =>
+    onToggle: (task, done, hidden) =>
       onChange(
         entries.map((entry) =>
-          entry.id === task.id ? { ...entry, done } : entry,
+          entry.id === task.id
+            ? { ...entry, done, hidden: done && hidden ? true : undefined }
+            : entry,
         ),
       ),
     onEdit: (task, patch) =>

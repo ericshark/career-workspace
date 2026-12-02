@@ -263,6 +263,8 @@ function apply(
       if (item.archived || !task)
         throw new ValidationError("Reload Workshop to see the current tasks.");
       task.done = command.done;
+      if (command.done && command.hidden) task.hidden = true;
+      else delete task.hidden;
       break;
     }
     case "addTask":

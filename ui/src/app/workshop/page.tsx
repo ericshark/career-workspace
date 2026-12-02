@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArchiveIcon,
   ArrowLeftIcon,
@@ -87,8 +87,11 @@ export default function WorkshopPage() {
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Set where data is stored, never on render, so a stale render cannot rewind it.
+  const latestHash = useRef<string | undefined>(undefined);
   const reload = useCallback(async () => {
     const latest = await workshopRequest<WorkshopData>();
+    latestHash.current = latest.hash;
     setData(latest);
     setFailure("");
     return latest;
@@ -114,16 +117,25 @@ export default function WorkshopPage() {
     void reload().catch((error: Error) => setFailure(error.message));
   }, [reload]);
 
-  async function save(command: Operation, hash = data?.hash) {
+  // The newest hash and a queue: a double click on a task's circle sends two
+  // commands back to back, and the second must wait for the first.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  async function save(command: Operation, hash = latestHash.current) {
     const result = await workshopRequest<WorkshopData & { recovery?: string }>(
       "/api/workshop",
       { hash, command },
     );
+    latestHash.current = result.hash;
     setData(result);
     setFailure("");
     return result;
   }
-  async function run(command: Operation, success: string) {
+  function run(command: Operation, success: string) {
+    const next = queue.current.then(() => runNow(command, success));
+    queue.current = next;
+    return next;
+  }
+  async function runNow(command: Operation, success: string) {
     setBusy(true);
     setFailure("");
     setNotice("");
@@ -182,9 +194,9 @@ export default function WorkshopPage() {
 
   // One command per task action so a stale full draft never overwrites other fields.
   const taskHandlers = (item: Item): TaskHandlers => ({
-    onToggle: (task, done) =>
+    onToggle: (task, done, hidden) =>
       void run(
-        { operation: "setTask", id: item.id, taskId: task.id, done },
+        { operation: "setTask", id: item.id, taskId: task.id, done, hidden },
         done ? "Task done." : "Task reopened.",
       ),
     onEdit: (task, patch) =>

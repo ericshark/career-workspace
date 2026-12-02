@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeftRightIcon,
   CheckIcon,
@@ -22,6 +22,7 @@ export type TaskEntry = {
   id: string;
   title: string;
   done: boolean;
+  hidden?: boolean;
   details?: string;
 };
 export type NewTask = {
@@ -35,7 +36,7 @@ export type TaskPatch = {
 
 /** Everything a task list can do; the card and the editor supply different implementations. */
 export type TaskHandlers = {
-  onToggle: (task: TaskEntry, done: boolean) => void;
+  onToggle: (task: TaskEntry, done: boolean, hidden?: boolean) => void;
   onEdit: (task: TaskEntry, patch: TaskPatch) => void;
   onRemove: (task: TaskEntry) => void;
   /** Move the task to `index` in the full task list. */
@@ -44,73 +45,43 @@ export type TaskHandlers = {
   onAddMany: (tasks: NewTask[]) => void;
 };
 
+let lastCircleClick = { label: "", time: 0 };
+
 /**
- * Completing takes two clicks: the first turns the circle into two choices (a
- * green check to complete, a gray X to cancel). They stay until one is picked,
- * the user clicks elsewhere, or presses Escape. Reopening a finished task is a
- * single click.
+ * One click completes the task (the circle turns green and the task stays in
+ * place). A double click on a task moves it to View previous. A single click on
+ * a finished task reopens it.
  */
 function CompleteButton({
   done,
+  hidden,
   disabled,
   label,
   onChange,
 }: {
   done: boolean;
+  hidden?: boolean;
   disabled?: boolean;
   label: string;
-  onChange: (done: boolean) => void;
+  onChange: (done: boolean, hidden?: boolean) => void;
 }) {
-  const [armed, setArmed] = useState(false);
-  const pair = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!armed) return;
-    const away = (event: PointerEvent) => {
-      if (!pair.current?.contains(event.target as Node)) setArmed(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setArmed(false);
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [armed]);
-  if (armed && !done)
-    return (
-      <span ref={pair} className="mt-0.5 flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          disabled={disabled}
-          autoFocus
-          aria-label={`Confirm complete ${label}`}
-          onClick={() => {
-            setArmed(false);
-            onChange(true);
-          }}
-          className="grid size-5 place-items-center rounded-full bg-emerald-500 text-white transition-colors hover:bg-emerald-600 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-        >
-          <CheckIcon className="size-3" />
-        </button>
-        <button
-          type="button"
-          aria-label={`Cancel complete ${label}`}
-          onClick={() => setArmed(false)}
-          className="grid size-5 place-items-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted-foreground/25 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <XIcon className="size-3" />
-        </button>
-      </span>
-    );
   return (
     <button
       type="button"
       disabled={disabled}
       aria-label={done ? `Reopen ${label}` : `Complete ${label}`}
       aria-pressed={done}
-      onClick={() => (done ? onChange(false) : setArmed(true))}
+      onClick={() => {
+        // A second click within the double-click window hides the task just
+        // completed. The time is kept outside the component because the first
+        // click's save can re-render the row before the second click lands.
+        const now = Date.now();
+        const quick =
+          lastCircleClick.label === label && now - lastCircleClick.time < 500;
+        lastCircleClick = { label, time: now };
+        if (quick && !hidden) onChange(true, true);
+        else onChange(!done);
+      }}
       className={cn(
         "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
         done
@@ -219,9 +190,9 @@ export function TaskCard({
     >
       <CompleteButton
         done={task.done}
-        disabled={busy}
+        hidden={task.hidden}
         label={task.title}
-        onChange={(done) => handlers.onToggle(task, done)}
+        onChange={(done, hidden) => handlers.onToggle(task, done, hidden)}
       />
       {number !== undefined && (
         <span
@@ -599,7 +570,7 @@ export function TaskPanel({
             onClick={() => setShowDone((value) => !value)}
             className="flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            {showDone ? "Hide completed" : "View completed"} ({done.length})
+            {showDone ? "Hide previous" : "View previous"} ({done.length})
             <ChevronDownIcon
               className={cn(
                 "size-3.5 transition-transform",

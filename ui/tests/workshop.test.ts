@@ -834,7 +834,13 @@ it("splits tasks into open and done, and editing a task drops legacy fields", as
   state = await (
     await send({
       hash: state.hash,
-      command: { operation: "setTask", id, taskId: tasks[0].id, done: true },
+      command: {
+        operation: "setTask",
+        id,
+        taskId: tasks[0].id,
+        done: true,
+        hidden: true,
+      },
     })
   ).json();
   const grouped = taskGroups<Task>(state.snapshot.items[0].checklist);

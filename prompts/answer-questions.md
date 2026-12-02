@@ -18,6 +18,17 @@ Write like a real person talking to another person, as if the workspace owner ty
 8. **First person, paste-ready.** "I" and "my", never third person. No quotation marks around answers.
 9. **Company context.** Set `company.name` to the company as the job post or review context names it ("" if neither does). Put one or two plain sentences about what it does in `company.whatTheyDo`, from the job post.
 
+### Motivation and fit
+
+- Pick a concrete detail about the company's product, the problem it solves, or the day-to-day work. Say in plain language why that detail actually interests the applicant. Let each sentence follow from that thought. Use natural contractions and address the team directly when that sounds right.
+- Default to zero named technologies and zero metrics in subjective answers. Bring in a specific technology, project, employer, or number only when it makes the connection substantially clearer. Use concrete technical details for questions that ask for them.
+- When asked about both motivation and qualifications, cover both in every option. Connect one relevant, verified experience to the team's work and explain what it taught the applicant or how it would help. Describe the experience plainly. A project or employer name is optional.
+- Before returning the answers, read each one as if saying it to someone at the company. Revise generic praise, résumé-style phrasing, or a closing that feels scripted. Check that the reason is specific to the role and that each option answers every part of the question.
+
+Tone example for a role that involves working directly with users. Use it to calibrate the voice and write a fresh reason for each job.
+
+> I like that engineers get to watch people use what they build. I'd enjoy seeing where someone gets stuck and figuring out what would make that part easier.
+
 ## Length
 
 A stated word or character limit overrides these and must never be exceeded ("under 500 characters" means fewer than 500, counting spaces). Never pad a simple thought to reach a target.

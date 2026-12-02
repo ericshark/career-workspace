@@ -38,6 +38,14 @@ describe("jobKeyFromUrl", () => {
     ["https://boards.greenhouse.io/acme/jobs/123?gh_src=x", "greenhouse:123"],
     ["https://acme.com/careers/open?gh_jid=555", "greenhouse:555"],
     [
+      "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=777",
+      "greenhouse:777",
+    ],
+    [
+      "https://acme.com/jobs?ashby_jid=00000000-0000-4000-8000-00000000000A",
+      "ashby:00000000-0000-4000-8000-00000000000a",
+    ],
+    [
       "https://jobs.lever.co/acme/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/apply",
       "lever:0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
     ],
@@ -230,4 +238,24 @@ describe("Workday tenant identity", () => {
     expect(jobKeyFromUrl(a)).not.toBe(jobKeyFromUrl(b));
     expect(jobKeyFromUrl(a)).toBe(jobKeyFromUrl(alternate));
   });
+});
+
+it.each([
+  [
+    "https://job-boards.greenhouse.io/embed/job_app?for=a&token=1",
+    "https://job-boards.greenhouse.io/embed/job_app?for=b&token=2",
+  ],
+  [
+    "https://www1.jobdiva.com/portal/?a=x#/jobs/29620783",
+    "https://www1.jobdiva.com/portal/?a=y#/jobs/29555747",
+  ],
+  [
+    "https://a.taleo.net/jobdetail.ftl?job=1",
+    "https://a.taleo.net/jobdetail.ftl?job=2",
+  ],
+])("keeps different jobs on one path apart", (a, b) => {
+  expect(normalizeUrl(a)).not.toBe(normalizeUrl(b));
+  expect(normalizeUrl(a)).toBe(
+    normalizeUrl(`${a.replace("?", "?utm_source=x&")}`),
+  );
 });

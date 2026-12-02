@@ -8,9 +8,18 @@ import type {
 } from "./types";
 
 // Query params that identify the job itself; everything else (utm_*, refId, trk, …) is tracking noise.
-const KEEP_PARAMS = ["gh_jid", "currentjobid", "jk", "jobid", "job_id"];
+const KEEP_PARAMS = [
+  "gh_jid",
+  "ashby_jid",
+  "currentjobid",
+  "jk",
+  "job",
+  "jobid",
+  "job_id",
+  "opportunityid",
+];
 
-/** Lowercase host without www, no fragment, only job-id query params, no trailing slash. "" if unparseable. */
+/** Lowercase host without www, no fragment (unless it is a "#/" route), only job-id query params, no trailing slash. "" if unparseable. */
 export function normalizeUrl(link: string): string {
   const raw = link.trim();
   if (!raw) return "";
@@ -22,11 +31,17 @@ export function normalizeUrl(link: string): string {
   }
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
   const params = [...u.searchParams.entries()]
-    .filter(([k]) => KEEP_PARAMS.includes(k.toLowerCase()))
+    .filter(
+      ([k]) =>
+        KEEP_PARAMS.includes(k.toLowerCase()) ||
+        // Every company's embedded Greenhouse form shares one path.
+        (k === "token" && host.endsWith("greenhouse.io")),
+    )
     .map(([k, v]) => `${k.toLowerCase()}=${v}`)
     .sort();
   const p = u.pathname.replace(/\/+$/, "");
-  return `${host}${p}${params.length ? "?" + params.join("&") : ""}`;
+  const route = /^#\/.*\d/.test(u.hash) ? u.hash : "";
+  return `${host}${p}${params.length ? "?" + params.join("&") : ""}${route}`;
 }
 
 /**
@@ -57,6 +72,16 @@ export function jobKeyFromUrl(link: string): string | null {
   if (gh && /^\d+$/.test(gh)) return `greenhouse:${gh}`;
   if (host.includes("greenhouse.io") && (m = /\/jobs\/(\d+)/.exec(path)))
     return `greenhouse:${m[1]}`;
+  const token = q("token");
+  if (
+    host.endsWith("greenhouse.io") &&
+    /^\/embed\/job_app/.test(path) &&
+    /^\d+$/.test(token ?? "")
+  )
+    return `greenhouse:${token}`;
+  const ashby = q("ashby_jid");
+  if (ashby && /^[0-9a-f-]{36}$/i.test(ashby))
+    return `ashby:${ashby.toLowerCase()}`;
   if (host.includes("lever.co") && (m = /\/([0-9a-f-]{36})/i.exec(path)))
     return `lever:${m[1].toLowerCase()}`;
   if (host.includes("ashbyhq.com") && (m = /\/([0-9a-f-]{36})/i.exec(path)))
