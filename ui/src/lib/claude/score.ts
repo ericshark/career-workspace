@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { PROVIDER_LABELS, providerOf } from "../config";
+import { readCareerRecord } from "../careerRecord";
 import { checkDuplicates } from "../dupCheck";
 import { CAREER_ROOT, resolveExpected } from "../paths";
 import { computeReview } from "../scoring/review";
@@ -68,7 +69,7 @@ export function finishReview(
     runId,
     today,
     jobPost: req.jobPost,
-    careerMd: snapshot?.careerMd ?? read("profile/career.md"),
+    careerMd: snapshot?.careerMd ?? readCareerRecord(),
     resumeTex: snapshot?.resumeTex ?? read(`source/${req.resume}/resume.tex`),
     resume: req.resume,
     link: req.link,

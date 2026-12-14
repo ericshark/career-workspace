@@ -45,9 +45,19 @@ test("30-day chart pages back to the first application, with totals and graded c
     [addDays(today, -35)]: 2,
   };
   await page.route("**/api/progress", (route) =>
-    route.fulfill({ json: { ...original, byDay, allTime: 152 } }),
+    route.fulfill({
+      json: {
+        ...original,
+        byDay,
+        allTime: 152,
+        today: { ...original.today, tech: 115, bridge: 5 },
+      },
+    }),
   );
   await page.goto("/");
+  const week = page.getByRole("group", { name: "This week", exact: true });
+  await expect(week.getByText("Today 120")).toBeVisible();
+  await expect(week.getByRole("progressbar")).toBeVisible();
   await page.getByText("Last 30 days", { exact: true }).click();
   const bars = page.getByRole("group", {
     name: "Daily application counts, 30-day window",
@@ -154,4 +164,39 @@ test("open actions show a category chip on the Dashboard and Actions page", asyn
     path: info.outputPath("chips-actions.png"),
     clip: { x: 252, y: 240, width: 700, height: 140 },
   });
+});
+
+test("In progress opens the matching Tracker tab on desktop and mobile", async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const data = await (await request.get("/api/applications")).json();
+  const rows = ["in progress", "applied", "unsuccessful", "in progress"].map(
+    (status, index) => ({
+      ...data.rows[0],
+      key: String(index),
+      recordId: String(index),
+      date: applicationDate(),
+      company: `Dashboard company ${index}`,
+      status,
+    }),
+  );
+  await page.route("**/api/applications", (route) =>
+    route.fulfill({ json: { ...data, rows } }),
+  );
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/");
+    const card = page.getByRole("link", { name: /In progress/i });
+    await expect(card).toContainText("2");
+    await card.click();
+    await expect(
+      page.getByRole("radio", { name: /^In progress\s*2$/ }),
+    ).toBeChecked();
+    await expect(page.getByText("Dashboard company 0").first()).toBeVisible();
+    await expect(page.getByText("Dashboard company 1")).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
 });

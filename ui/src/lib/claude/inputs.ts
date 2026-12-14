@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { CAREER_ROOT, resolveInside } from "../paths";
+import { CAREER_FILE, PROJECTS_FILE, joinCareerRecord } from "../careerRecord";
 import { texToPlain } from "../scoring/verify";
 import type { ResumeCategory, SourceStamp } from "../types";
 import { AgentError } from "./agent";
@@ -82,6 +83,23 @@ function readSource(rel: string, root: string): string {
   return fs.readFileSync(file, "utf8");
 }
 
+function readOptional(rel: string, root: string): string | undefined {
+  try {
+    return readSource(rel, root);
+  } catch (e) {
+    if (e instanceof AgentError && e.message === `Missing ${rel}`)
+      return undefined;
+    throw e;
+  }
+}
+
+function careerRecord(root: string): string {
+  return joinCareerRecord(
+    readSource(CAREER_FILE, root),
+    readOptional(PROJECTS_FILE, root),
+  );
+}
+
 export interface QuestionsInputs {
   readonly questionsRules: string;
   readonly careerEvidence: string;
@@ -95,7 +113,7 @@ export function applicationCareer(markdown: string): string {
 export function loadQuestionsInputs(root = CAREER_ROOT): QuestionsInputs {
   return Object.freeze({
     questionsRules: readSource(QUESTIONS_RULES, root),
-    careerEvidence: applicationCareer(readSource("profile/career.md", root)),
+    careerEvidence: applicationCareer(careerRecord(root)),
   });
 }
 
@@ -113,7 +131,7 @@ export function loadCoverInputs(
   return Object.freeze({
     coverRules: readSource(COVER_RULES, root),
     resumeVisible: visibleResume(readSource(resumeTex, root)),
-    careerEvidence: applicationCareer(readSource("profile/career.md", root)),
+    careerEvidence: applicationCareer(careerRecord(root)),
   });
 }
 
@@ -133,7 +151,7 @@ export function loadFollowupInputs(
     resumeVisible: visibleResume(
       readSource(`source/${resume}/resume.tex`, root),
     ),
-    careerEvidence: reviewCareer(readSource("profile/career.md", root)),
+    careerEvidence: reviewCareer(careerRecord(root)),
   });
 }
 
@@ -141,11 +159,13 @@ export function loadInputSnapshot(
   resume: ResumeCategory,
   root = CAREER_ROOT,
 ): InputSnapshot {
+  const projects = readOptional(PROJECTS_FILE, root);
   const files = [
-    "profile/career.md",
+    CAREER_FILE,
     `source/${resume}/resume.tex`,
     REVIEW_RULES,
     TAILOR_RULES,
+    ...(projects === undefined ? [] : [PROJECTS_FILE]),
   ];
   const contents = files.map((rel) => readSource(rel, root));
   const review = reviewInstructions(contents[2]);
@@ -153,7 +173,7 @@ export function loadInputSnapshot(
     Object.fromEntries(files.map((rel, i) => [rel, contentHash(contents[i])])),
   );
   return Object.freeze({
-    careerMd: contents[0],
+    careerMd: joinCareerRecord(contents[0], projects),
     resumeTex: contents[1],
     resumeVisible: visibleResume(contents[1]),
     reviewRules: review.systemPrompt,

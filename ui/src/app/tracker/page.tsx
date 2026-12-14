@@ -354,8 +354,8 @@ function Tracker() {
   }
 
   const counts = viewCounts(data.rows, filters, today);
-  const tabs: TrackerView[] = ["all", "applied", "in progress", "rejected"];
-  const extraViews: TrackerView[] = ["to apply", "no response", "unsuccessful"];
+  const tabs: TrackerView[] = ["all", "applied", "in progress", "to apply"];
+  const extraViews: TrackerView[] = ["rejected", "no response", "unsuccessful"];
   const openRow =
     data.rows.find(
       (r) => r.key === openRef?.key && r.lineIndex === openRef.lineIndex,

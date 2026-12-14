@@ -2,6 +2,7 @@
 // (run via scripts/workshop.sh). Every write goes through the same locked, hash-checked
 // writeWorkshop the UI uses, so the skill never edits ui/.workshop/snapshot.json by hand.
 // Output is JSON. Deleting items stays UI-only.
+import "./career-root";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { ConflictError } from "../src/lib/fileStore";

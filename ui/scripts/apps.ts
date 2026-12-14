@@ -1,3 +1,4 @@
+import "./career-root";
 import { loadInputSnapshot } from "../src/lib/claude/inputs";
 import { hashMasters } from "../src/lib/claude/tailor";
 import { defaultResumeLane } from "../src/lib/resumeDefaults";

@@ -12,6 +12,7 @@ import { validateEvidence } from "./resumeEvidence";
 import { checkTailoringScope } from "./claude/candidate";
 import { loadRun, persistRun } from "./runs";
 import { resolveExpected } from "./paths";
+import { readCareerRecord } from "./careerRecord";
 import { isValidSlug } from "./slug";
 import type { TailorResult } from "./types";
 
@@ -47,7 +48,7 @@ export async function validateCliTailor(
     resolveExpected(`source/${run.result.resume}/resume.tex`),
     "utf8",
   );
-  const career = fs.readFileSync(resolveExpected("profile/career.md"), "utf8");
+  const career = readCareerRecord();
   checkTailoringScope(masterTex, tailored);
   const contentDiff = validateEvidence(
     run.result,

@@ -139,6 +139,8 @@ machine and never reach GitHub.
 | `profile/career.md` | Your background as Markdown: experience, projects, education, skills, and target roles | **Fit** (how well your evidence matches the job), application answers, cover letters, and Tailor |
 | `source/tech/resume.tex` | Your resume as LaTeX | **Match** (how well the resume you would send matches the job) |
 
+**Optional project record.** You can keep project facts in `profile/projects.md`; the app combines it with your career record for reviews and application materials.
+
 **Your profile.** Open `profile/career.md` in any editor and replace each
 `<!-- … -->` prompt with text under its heading. Write what you did and can
 verify: employers and dates, what you personally built, the tools you used, and

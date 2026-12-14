@@ -52,14 +52,14 @@ Every call is a fresh SDK query with `settingSources: []`, a custom system promp
 ## Questions and cover letter (Extras)
 
 - **Route:** [ExtrasPanel.tsx](../ui/src/components/ExtrasPanel.tsx) → `POST /api/extras` → [claude/extras.ts](../ui/src/lib/claude/extras.ts). Questions and letter run as separate queries, in parallel when both are asked for.
-- **Both send:** a trimmed `career.md` (no Contact, Example bullets, or Summary Statements) and the saved job description. Reviewed jobs add company, role, and up to 8 required work items. An optional note from the workspace owner (style, emphasis, things to mention) goes after the job post in both; it is saved with the results, and numbers in it count as evidence for the letter's number check.
+- **Both send:** a trimmed career record (`career.md` and optional `projects.md`) (no Contact, Example bullets, or Summary Statements) and the saved job description. Reviewed jobs add company, role, and up to 8 required work items. An optional note from the workspace owner (style, emphasis, things to mention) goes after the job post in both; it is saved with the results, and numbers in it count as evidence for the letter's number check.
 - **Questions:** answer-questions.md as system prompt; up to 30 open-ended questions (tell me about yourself, why us, why this role, experience). the workspace owner answers short logistics fields (salary, authorization, start date) himself. Returns exactly 3 ranked variants per question, with placeholders and a `needsUser` note instead of invented details. Answer sets append to the saved job.
 - **Cover letter:** cover-letter.md as system prompt, plus the selected master or tailored resume text. Returns one plain-text letter and the facts it names (usually 200–300 words unless a field limit says otherwise). Numbers not found in career or resume evidence (or the job's company and role) trigger one retry, then rejection. The newest letter replaces the old one. The `source/*/cover-letter.tex` files are not read.
 
 ## Review
 
 - **Route:** `POST /api/score` (duplicates are informational warnings with links to compare the saved postings) → [score.ts](../ui/src/lib/claude/score.ts) runs in the background; leaving the page doesn't cancel it.
-- **Sends:** review-job.md; `career.md` without Contact, Example bullets, or Summary Statements; the selected master (tech, general, or datacenter) as readable text; the job post (200–50,000 characters).
+- **Sends:** review-job.md; the career record without Contact, Example bullets, or Summary Statements; the selected master (tech, general, or datacenter) as readable text; the job post (200–50,000 characters).
 - **Returns:** job facts, Fit and Match scores with summaries, requirements with evidence quotes, recommendation, changes, gaps, keywords, and a job brief. Code derives labels and verdicts, checks keywords against the resume text, and computes posting age and duplicates. Quotes are informational and never change a score.
 - **Fit** compares career evidence with the job; **Match** compares only the selected resume. Location and eligibility are the workspace owner's to filter and don't affect scores.
 - **Bands (code):** Fit 80–100 Strong → **Apply** · 60–79 Reasonable → **Apply** · 45–59 Possible fit → **Optional**; below 45 Weak → **Skip**. Match 80+ Strong · 60–79 Moderate · below 60 Weak. Posting age 0–3 days Fresh · 4–7 Recent · 8–30 Older · over 30 Stale.
@@ -68,14 +68,14 @@ Every call is a fresh SDK query with `settingSources: []`, a custom system promp
 ## Review follow-ups
 
 - **Route:** Apply → Review → **Ask about this review** → `POST /api/followup` → [claude/followup.ts](../ui/src/lib/claude/followup.ts).
-- **Sends:** review-followup.md as system prompt; the review's career view of `career.md`; the scored master as readable text; the review's scores, verdict, recommendation, requirements, gaps, changes and blockers; the job post; up to 6 earlier turns from the page; the question.
+- **Sends:** review-followup.md as system prompt; the review's career view of the career record; the scored master as readable text; the review's scores, verdict, recommendation, requirements, gaps, changes and blockers; the job post; up to 6 earlier turns from the page; the question.
 - **Returns:** one plain answer. Nothing is saved; the thread lives on the page.
 
 ## Tailor
 
 - **Route:** from a saved review, `POST /api/tailor`. [brief.ts](../ui/src/lib/brief.ts) builds the brief; [tailor.ts](../ui/src/lib/claude/tailor.ts) runs the loop, verification, and publishing.
 - **Recommendation:** Review returns **Use Master** or **Tailor**; there's one Tailor action (old Light Tailor / Don't Tailor labels display as Tailor / Use Master; the CLI's `--mode` flag is ignored).
-- **Sends:** tailor-resume.md; full `career.md`; the master's TeX and path; the current candidate hash; a compact brief (requirements on/under/off the resume, evidence quotes, missing terms, recommended changes); the saved job description. Score breakdowns are left out.
+- **Sends:** tailor-resume.md; full career record; the master's TeX and path; the current candidate hash; a compact brief (requirements on/under/off the resume, evidence quotes, missing terms, recommended changes); the saved job description. Score breakdowns are left out.
 - **Scope (measured against the original master):** keep sections, template, employers, and dates; keep the project count and replace at most one project; change or remove at most half the bullets (minimum 1); add at most one net bullet. Reordering within a role is free.
 - **Tool:** `mcp__resume__submit_candidate` submits exact replacements plus evidence; code applies them and builds in scratch space, returning a hash, diagnostics, extracted text, and a PNG for repair.
 - **Publishing:** the final assessment is tied to the candidate hash. Code requires complete evidence, an unchanged master, and build, one-page, ATS, and render success, then saves the source, PDF, and PNG. The validated copy is selected automatically; the UI shows the diff, quotes, and preview so you can switch back. Submission rechecks hashes.

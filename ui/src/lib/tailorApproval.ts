@@ -7,13 +7,14 @@ import { loadRun, persistRun } from "./runs";
 import { listReviews, findSaved } from "./reviews";
 import { digest, readResume, validateResume } from "./resumeArtifacts";
 import { resolveExpected } from "./paths";
+import { readCareerRecord } from "./careerRecord";
 import { validateEvidence } from "./resumeEvidence";
 import type { ArtifactHashes, TailorResult } from "./types";
 
 export function artifactHashes(slug: string): ArtifactHashes {
   return {
     ...readResume(`tailored/${slug}`).hashes,
-    career: digest(fs.readFileSync(resolveExpected("profile/career.md"))),
+    career: digest(readCareerRecord()),
   };
 }
 // Career edits don't invalidate a tailored resume: its evidence is re-validated against the current record.
@@ -63,7 +64,7 @@ export function reviewTailor(runId: string) {
       t.masterTex,
       fs.readFileSync(resolveExpected(result.texPath), "utf8"),
       t.report as VerifiedTailorReport,
-      fs.readFileSync(resolveExpected("profile/career.md"), "utf8"),
+      readCareerRecord(),
       run.result,
       hashes.source,
     );
@@ -73,7 +74,7 @@ export function reviewTailor(runId: string) {
     t.report,
     t.masterTex,
     fs.readFileSync(resolveExpected(result.texPath), "utf8"),
-    fs.readFileSync(resolveExpected("profile/career.md"), "utf8"),
+    readCareerRecord(),
   );
   if (!sameHashes(hashes, artifactHashes(t.slug)))
     throw new Error("Artifacts changed during validation");

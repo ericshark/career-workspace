@@ -13,6 +13,7 @@ export const SOURCES = [
   "Built In NYC",
   "Indeed",
   "HiringCafe",
+  "Grokbot",
   "Other",
 ] as const;
 
@@ -29,6 +30,7 @@ export const SOURCE_COLOR: Record<(typeof SOURCES)[number], string> = {
   "Built In NYC": "#8a5a33",
   Indeed: "#b23fc4",
   HiringCafe: "#ef5fa7",
+  Grokbot: "#8b6f47",
   Other: "#80848f",
 };
 
@@ -73,6 +75,7 @@ export const SOURCE_SITE: Record<(typeof SOURCES)[number], string | null> = {
   "Built In NYC": "builtinnyc.com",
   Indeed: "indeed.com",
   HiringCafe: "hiring.cafe",
+  Grokbot: null,
   Other: null,
 };
 

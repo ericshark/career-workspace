@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import {
+  ArrowRightIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -79,7 +81,6 @@ export function OverviewCard({
     ? Math.round((history.totalRejected / progress.allTime) * 100)
     : 0;
   const week = progress.week.tech + progress.week.bridge;
-  const applied = progress.today.tech + progress.today.bridge;
 
   return (
     <section
@@ -100,17 +101,18 @@ export function OverviewCard({
             label="This week"
             value={week}
             target={progress.week.target}
-            average={average(progress.averages.perWeekday, "per weekday")}
+            todayCount={progress.today.tech + progress.today.bridge}
           />
-          <Stat
-            label="Today"
-            value={applied}
-            target={progress.today.target}
-            average={average(
-              progress.averages.perCalendarDay,
-              "per calendar day",
-            )}
-          />
+          <Link
+            href="/tracker?status=in%20progress"
+            className="group relative grid min-w-0 rounded-lg outline-offset-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Stat label="In progress" value={history.counts["in progress"]} />
+            <ArrowRightIcon
+              aria-hidden
+              className="absolute right-3 bottom-3 size-4 text-muted-foreground group-hover:text-foreground"
+            />
+          </Link>
           <Stat
             label="Total rejected"
             value={history.totalRejected}
@@ -195,12 +197,14 @@ function Stat({
   label,
   value,
   target,
+  todayCount,
   corner,
   average,
 }: {
   label: string;
   value: number;
   target?: number;
+  todayCount?: number;
   /** Small muted note at the card's bottom-right (e.g. a share of all time). */
   corner?: string;
   /** Small rolling average beside the number; hover for what it measures. */
@@ -214,7 +218,17 @@ function Stat({
       aria-label={label}
       className="relative flex min-h-[104px] min-w-0 flex-col rounded-lg border bg-muted/30 px-4 py-3.5"
     >
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 text-xs font-medium text-muted-foreground">
+        {label}
+        {todayCount !== undefined && (
+          <span className="rounded-md bg-chart-1/10 px-1.5 text-[11px] whitespace-nowrap text-foreground">
+            Today{" "}
+            <strong className="font-mono font-semibold tabular-nums">
+              {todayCount}
+            </strong>
+          </span>
+        )}
+      </p>
       <p className="mt-2 flex items-baseline gap-x-1 font-mono sm:gap-x-1.5 tabular-nums">
         <span
           className={cn(

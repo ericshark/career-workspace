@@ -72,6 +72,19 @@ describe("immutable explicit agent inputs", () => {
       /Source changed/,
     );
   });
+  it("includes optional project facts and detects changes to them", () => {
+    const root = snapshotRoot();
+    const projects = path.join(root, "profile/projects.md");
+    fs.writeFileSync(projects, "## Projects\nBuilt a sample app.");
+    const snapshot = loadInputSnapshot("tech", root);
+    expect(snapshot.careerMd).toContain("Built a sample app.");
+    expect(snapshot.sources.hashes).toHaveProperty("profile/projects.md");
+    expect(() => assertSourcesCurrent(snapshot.sources, root)).not.toThrow();
+    fs.writeFileSync(projects, "Changed project facts");
+    expect(() => assertSourcesCurrent(snapshot.sources, root)).toThrow(
+      /Source changed/,
+    );
+  });
   it("rejects source aliases inside the workspace, including source stamps", () => {
     const root = snapshotRoot();
     const snapshot = loadInputSnapshot("tech", root);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { sourceColor, sourceFromLink, SOURCE_COLOR } from "@/lib/sources";
+import {
+  sourceColor,
+  sourceFromLink,
+  SOURCE_COLOR,
+  SOURCES,
+} from "@/lib/sources";
 
 describe("sourceFromLink", () => {
   it.each([
@@ -57,4 +62,9 @@ describe("YC source color", () => {
       expect(sourceColor(source)).toBe(SOURCE_COLOR.YC);
     },
   );
+});
+
+it("offers Grokbot as a source", () => {
+  expect(SOURCES).toContain("Grokbot");
+  expect(sourceColor("Grokbot")).toBe(SOURCE_COLOR.Grokbot);
 });
